@@ -9,8 +9,8 @@
 - [x] Add base CSS (pixelated rendering, responsive canvas scaling, layout)
 
 ## Phase 1: Core Types & Config
-- [ ] Create `src/types.ts` — `Phase` enum, `CharacterAnimation` enum, `PomodoroConfig`, `GameState`, `AnimationDef`, `TileRef` interfaces
-- [ ] Create `src/config.ts` — default durations, tile size (16), canvas size (512), grid (32×32), frame size (32×32), walk speed, FPS target, phase lighting colors
+- [x] Create `src/types.ts` — `Phase` enum, `CharacterAnimation` enum, `PomodoroConfig`, `GameState`, `AnimationDef`, `TileRef` interfaces
+- [x] Create `src/config.ts` — default durations, tile size (16), canvas size (512), grid (32×32), frame size (32×32), walk speed, FPS target, phase lighting colors
 
 ## Phase 2: Canvas Rendering — Static Room
 - [ ] Create `src/canvas/AssetLoader.ts` — load PNGs via `Image()`, progress callback, ready promise
