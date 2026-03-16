@@ -1,7 +1,8 @@
 import './style.css';
-import { CANVAS_SIZE, FRAME_INTERVAL } from './config.ts';
+import { CANVAS_SIZE, FRAME_INTERVAL, DESK_POSITION } from './config.ts';
 import { AssetLoader } from './canvas/AssetLoader.ts';
 import { PixelRoom } from './canvas/PixelRoom.ts';
+import { SpriteEngine } from './canvas/SpriteEngine.ts';
 import { ASSET_MANIFEST } from './canvas/data/tilemap.ts';
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
@@ -32,6 +33,7 @@ const assets = new AssetLoader();
 
 assets.load(ASSET_MANIFEST, drawLoadingScreen).then(() => {
   const room = new PixelRoom(ctx, assets);
+  const sprite = new SpriteEngine(ctx, assets, DESK_POSITION.x, DESK_POSITION.y);
 
   let lastFrameTime = 0;
 
@@ -40,9 +42,15 @@ assets.load(ASSET_MANIFEST, drawLoadingScreen).then(() => {
       requestAnimationFrame(render);
       return;
     }
+    const dt = (timestamp - lastFrameTime) / 1000;
     lastFrameTime = timestamp;
 
-    room.draw();
+    sprite.update(dt);
+
+    room.drawBackground();
+    room.drawLayer1();
+    sprite.draw();
+    room.drawLayer2();
 
     requestAnimationFrame(render);
   }

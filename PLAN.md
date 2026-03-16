@@ -23,11 +23,11 @@
 - [x] Verify: room renders correctly at 512×512 with pixelated scaling
 
 ## Phase 3: Character Sprite — Idle Animation
-- [ ] Create `src/canvas/data/spriteFrames.ts` — full `ANIMATIONS` record with all animation defs (idle, walk, sit, typing, reading, emote, sleep)
-- [ ] Create `src/canvas/SpriteEngine.ts` — `drawFrame()`, animation controller (current anim, elapsed time, frame index calculation), `twoRowComposite` support for 32×64 sleep sprite
-- [ ] Render character `idle_front` at desk position on top of room
-- [ ] Implement breathing loop (row 0 ↔ row 1 alternation for idle anims)
-- [ ] Verify: character renders and animates idle at correct position with depth sorting (below furniture-above layer)
+- [x] Create `src/canvas/data/spriteFrames.ts` — full `ANIMATIONS` record with all animation defs (idle, walk, sit, typing, reading, emote, sleep)
+- [x] Create `src/canvas/SpriteEngine.ts` — `drawFrame()`, animation controller (current anim, elapsed time, frame index calculation), `twoRowComposite` support for 32×64 sleep sprite
+- [x] Render character `idle_front` at desk position on top of room
+- [x] Implement breathing loop (row 0 ↔ row 1 alternation for idle anims)
+- [x] Verify: character renders and animates idle at correct position with depth sorting (below furniture-above layer)
 
 ## Phase 4: Timer Engine + Web Worker
 - [ ] Create `src/engine/timer.worker.ts` — Web Worker with `start`, `pause`, `reset` message handlers, posts `tick` (every 1s) and `complete` events
