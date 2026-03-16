@@ -13,14 +13,14 @@
 - [x] Create `src/config.ts` — default durations, tile size (16), canvas size (512), grid (32×32), frame size (32×32), walk speed, FPS target, phase lighting colors
 
 ## Phase 2: Canvas Rendering — Static Room
-- [ ] Create `src/canvas/AssetLoader.ts` — load PNGs via `Image()`, progress callback, ready promise
-- [ ] Analyze tileset PNGs to understand tile layout (the Japanese room uses pre-rendered layers, not a traditional tileset — adapt approach)
-- [ ] Create `src/canvas/data/tilemap.ts` — define room layout data (may use pre-rendered layer images if the pack provides full-room layers rather than individual tiles)
-- [ ] Create `src/canvas/PixelRoom.ts` — render room layers back-to-front (floor → walls → furniture-below → furniture-above)
-- [ ] Create `src/utils/color.ts` — `lerpColor`, `parseRGBA`, palette helpers
-- [ ] Create `src/utils/math.ts` — `clamp`, `randomRange`, `lerp`, easing functions
-- [ ] Wire up in `src/main.ts` — load assets, draw static room on canvas, show loading progress bar
-- [ ] Verify: room renders correctly at 512×512 with pixelated scaling
+- [x] Create `src/canvas/AssetLoader.ts` — load PNGs via `Image()`, progress callback, ready promise
+- [x] Analyze tileset PNGs to understand tile layout (the Japanese room uses pre-rendered layers, not a traditional tileset — adapt approach)
+- [x] Create `src/canvas/data/tilemap.ts` — define room layout data (may use pre-rendered layer images if the pack provides full-room layers rather than individual tiles)
+- [x] Create `src/canvas/PixelRoom.ts` — render room layers back-to-front (floor → walls → furniture-below → furniture-above)
+- [x] Create `src/utils/color.ts` — `lerpColor`, `parseRGBA`, palette helpers
+- [x] Create `src/utils/math.ts` — `clamp`, `randomRange`, `lerp`, easing functions
+- [x] Wire up in `src/main.ts` — load assets, draw static room on canvas, show loading progress bar
+- [x] Verify: room renders correctly at 512×512 with pixelated scaling
 
 ## Phase 3: Character Sprite — Idle Animation
 - [ ] Create `src/canvas/data/spriteFrames.ts` — full `ANIMATIONS` record with all animation defs (idle, walk, sit, typing, reading, emote, sleep)
