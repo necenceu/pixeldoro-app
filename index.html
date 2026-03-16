@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pixeldoro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="canvas-container">
+        <canvas id="game-canvas" width="512" height="512"></canvas>
+        <!-- UI overlays sit on top of canvas via absolute positioning -->
+        <div id="ui-overlay"></div>
+      </div>
+      <div id="controls">
+        <div id="phase-label">WORK</div>
+        <div id="timer-display">25:00</div>
+        <div id="session-counter">Session 1 of 4</div>
+        <div id="button-row">
+          <button id="btn-start" class="pixel-btn">Start</button>
+          <button id="btn-reset" class="pixel-btn">Reset</button>
+          <button id="btn-skip" class="pixel-btn">Skip</button>
+        </div>
+        <div id="icon-row">
+          <button id="btn-settings" class="icon-btn" aria-label="Settings">&#9881;</button>
+          <button id="btn-mute" class="icon-btn" aria-label="Toggle sound">&#128266;</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

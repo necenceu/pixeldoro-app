@@ -1,0 +1,149 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #1a1a2e;
+  color: #e0d8c0;
+  font-family: 'Press Start 2P', monospace;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+#canvas-container {
+  position: relative;
+  width: 512px;
+  height: 512px;
+}
+
+#game-canvas {
+  display: block;
+  width: 512px;
+  height: 512px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+#ui-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+#phase-label {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #f0c060;
+}
+
+#timer-display {
+  font-size: 28px;
+  color: #e0d8c0;
+}
+
+#session-counter {
+  font-size: 8px;
+  color: #a09880;
+}
+
+#button-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.pixel-btn {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  padding: 8px 16px;
+  background: #2a2a4a;
+  color: #e0d8c0;
+  border: 2px solid #4a4a6a;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.pixel-btn:hover {
+  background: #3a3a5a;
+}
+
+.pixel-btn:active {
+  background: #1a1a3a;
+}
+
+#icon-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.icon-btn {
+  font-size: 16px;
+  background: none;
+  border: none;
+  color: #a09880;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.icon-btn:hover {
+  color: #e0d8c0;
+}
+
+/* Responsive canvas scaling */
+@media (min-width: 1200px) {
+  #canvas-container {
+    width: 1024px;
+    height: 1024px;
+  }
+  #game-canvas {
+    width: 1024px;
+    height: 1024px;
+  }
+}
+
+@media (min-width: 800px) and (max-width: 1199px) {
+  #canvas-container {
+    width: 768px;
+    height: 768px;
+  }
+  #game-canvas {
+    width: 768px;
+    height: 768px;
+  }
+}
+
+@media (max-width: 520px) {
+  #canvas-container {
+    width: 100vw;
+    height: 100vw;
+    max-width: 512px;
+    max-height: 512px;
+  }
+  #game-canvas {
+    width: 100%;
+    height: 100%;
+  }
+}
