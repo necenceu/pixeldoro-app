@@ -1,14 +1,10 @@
 import { CANVAS_SIZE } from '../config.ts';
-import { ROOM_OFFSET_X, ROOM_OFFSET_Y } from './data/tilemap.ts';
-import type { AssetLoader } from './AssetLoader.ts';
 
 export class PixelRoom {
   private _ctx: CanvasRenderingContext2D;
-  private _assets: AssetLoader;
 
-  constructor(ctx: CanvasRenderingContext2D, assets: AssetLoader) {
+  constructor(ctx: CanvasRenderingContext2D) {
     this._ctx = ctx;
-    this._assets = assets;
   }
 
   drawBackground(): void {
@@ -16,19 +12,19 @@ export class PixelRoom {
     this._ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
   }
 
-  drawLayer1(): void {
-    const img = this._assets.get('roomLayer1');
-    this._ctx.drawImage(img, ROOM_OFFSET_X, ROOM_OFFSET_Y);
+  /** Placeholder — tile layer rendering will be implemented in Phase 2 */
+  drawFloorLayer(): void {
+    // TODO: Phase 2 — draw FLOOR_LAYER tiles from floors_sheet
   }
 
-  drawLayer2(): void {
-    const img = this._assets.get('roomLayer2');
-    this._ctx.drawImage(img, ROOM_OFFSET_X, ROOM_OFFSET_Y);
+  /** Placeholder — tile layer rendering will be implemented in Phase 2 */
+  drawWallLayer(): void {
+    // TODO: Phase 2 — draw WALL_LAYER tiles from walls_sheet
   }
 
   draw(): void {
     this.drawBackground();
-    this.drawLayer1();
-    this.drawLayer2();
+    this.drawFloorLayer();
+    this.drawWallLayer();
   }
 }

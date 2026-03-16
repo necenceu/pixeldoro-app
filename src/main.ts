@@ -32,7 +32,7 @@ drawLoadingScreen(0, 1);
 const assets = new AssetLoader();
 
 assets.load(ASSET_MANIFEST, drawLoadingScreen).then(() => {
-  const room = new PixelRoom(ctx, assets);
+  const room = new PixelRoom(ctx);
   const sprite = new SpriteEngine(ctx, assets, DESK_POSITION.x, DESK_POSITION.y);
 
   let lastFrameTime = 0;
@@ -47,10 +47,8 @@ assets.load(ASSET_MANIFEST, drawLoadingScreen).then(() => {
 
     sprite.update(dt);
 
-    room.drawBackground();
-    room.drawLayer1();
+    room.draw();
     sprite.draw();
-    room.drawLayer2();
 
     requestAnimationFrame(render);
   }

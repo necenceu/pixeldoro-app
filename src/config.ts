@@ -30,6 +30,7 @@ export const PHASE_LIGHTING: Record<string, RGBA> = {
   longBreak: { r: 45, g: 43, b: 85, a: 0.25 },
 };
 
-export const DESK_POSITION = { x: 144, y: 224 };
-export const WINDOW_POSITION = { x: 256, y: 128 };
-export const BED_POSITION = { x: 368, y: 224 };
+// Positions in canvas coordinates (room drawn at offset -48, 42)
+export const DESK_POSITION = { x: 340, y: 296 };
+export const WINDOW_POSITION = { x: 172, y: 100 };
+export const BED_POSITION = { x: 420, y: 122 };

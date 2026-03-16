@@ -15,7 +15,7 @@ Sprite reference → `SPRITE_ANALYSIS.md`
 
 - **TypeScript** (strict mode) — vanilla, no React/Vue/Svelte
 - **Vite** — bundler, dev server, `?worker` imports for Web Workers
-- **HTML Canvas 2D** — all rendering (tilemap, sprites, particles, lighting)
+- **HTML Canvas 2D** — all rendering (tile layers, furniture objects, sprites, particles, lighting)
 - **Web Audio API** — synthesized SFX, no audio files
 - **DOM** — UI overlays only (timer, buttons, settings modal)
 - **Font** — "Press Start 2P" from Google Fonts via CSS `@import`
@@ -48,12 +48,13 @@ src/
     PomodoroEngine.ts     # State machine — phase, cycle, transitions
     timer.worker.ts       # Web Worker — countdown, posts tick/complete
   canvas/
-    AssetLoader.ts        # Loads PNGs, fires ready callback, shows progress
-    PixelRoom.ts          # Tilemap renderer — draws room layers
+    AssetLoader.ts        # Loads all PNGs (tile sheets + furniture), progress callback
+    PixelRoom.ts          # Room renderer — tile layers (floor/walls) + furniture objects
     SpriteEngine.ts       # Character animation — walks, idles, sits, sleeps
     AmbientSystem.ts      # Particles, weather, lighting overlays
     data/
-      tilemap.ts          # Room layout — 3+ layers of 32×32 tile indices
+      tilemap.ts          # Floor + wall layers only (32×32 tile indices into Room Builder sheets)
+      roomLayout.ts       # Furniture placements (id, imageKey, x, y, layer) + character positions
       spriteFrames.ts     # ANIMATIONS record — row/col/fps per animation
       particles.ts        # Particle configs (dust, leaves, Zzz, code, steam)
   audio/
@@ -66,7 +67,14 @@ src/
     color.ts              # Color lerp, palette helpers
     math.ts               # Random, clamp, easing functions
 public/
-  assets/                 # PNG sprite sheets (tileset, character)
+  assets/
+    Room_Builder_Floors_16x16.png   # Floor tile sheet (referenced by row,col)
+    Room_Builder_Walls_16x16.png    # Wall tile sheet (referenced by row,col)
+    Premade_Character_32x32_01.png  # Character sprite sheet (32×32 frames)
+    furniture/                       # Individual furniture PNGs (drawn at pixel positions)
+      desk_pc.png, chair_sitting.png, bed.png, bed_blanket.png,
+      window.png, bookshelf_tall.png, standing_lamp.png, carpet.png,
+      tall_plant.png, painting.png, pc_off.png, pc_on_1.png, pc_on_2.png, ...
 ```
 
 ---
@@ -78,10 +86,11 @@ public/
 3. **No DOM inside canvas modules. No canvas inside UI modules.** Clean separation.
 4. **Canvas renders at 10–15 FPS** — use `requestAnimationFrame` with frame skipping.
 5. **Sprite frames are data, not code** — defined in `spriteFrames.ts` as `AnimationDef` records. Rendering code reads defs, never hardcodes pixel offsets.
-6. **Tilemap is data** — 2D `number[][]` arrays (floor, walls, furniture, decorations), each 32×32, drawn back-to-front.
-7. **Depth sorting** — furniture has above-character and below-character layers. Render order: floor → walls → furniture-below → character → furniture-above → particles → lighting → window sky.
-8. **Loading screen** — show progress bar until all PNG assets are loaded. App starts straight into the room (no title screen).
-9. **Responsive canvas** — `image-rendering: pixelated` CSS. Scale `1×` small, `1.5×` medium, `2×` large. Min width ~520px.
+6. **Hybrid rendering: tiles + furniture objects.** Floor/walls use tile layers (`number[][]` from Room Builder sheets). Furniture uses individual PNGs placed at pixel positions — defined as `FurniturePiece[]` in `roomLayout.ts`. Furniture is NEVER in the tilemap.
+7. **Depth sorting** — each `FurniturePiece` has `layer: 'below' | 'above'` (relative to character). Below-layer furniture sorted by y-position. Render order: floor tiles → wall tiles → window sky → window frame → furniture-below → character → furniture-above → particles → lighting.
+8. **Dynamic furniture** — monitor has 3 image states (`pc_off`, `pc_on_1`, `pc_on_2`). State changes swap the image key, not tile indices. Managed via `FurniturePiece.states` and `currentState`.
+9. **Loading screen** — show progress bar until all PNG assets are loaded. App starts straight into the room (no title screen).
+10. **Responsive canvas** — `image-rendering: pixelated` CSS. Scale `1×` small, `1.5×` medium, `2×` large. Min width ~520px.
 
 ---
 
@@ -89,14 +98,15 @@ public/
 
 Each frame, draw in this exact sequence:
 
-1. Floor tilemap layer
-2. Wall tilemap layer
-3. Furniture layer (below character)
-4. Character sprite (32×32, or 32×64 for `sleep_in_bed`)
-5. Furniture layer (above character — table tops, depth overlaps)
-6. Ambient particles (dust, code, Zzz, leaves, steam, page-turn)
-7. Lighting overlay (semi-transparent tinted rect, color lerped per phase)
-8. Window sky gradient (clipped to window tile region)
+1. Floor tile layer (Room Builder Floors sheet → repeated tiles filling floor area)
+2. Wall tile layer (Room Builder Walls sheet → tiles along top/edges)
+3. Window sky gradient (drawn at window position, BEHIND window frame PNG)
+4. Window frame (`window.png` — transparent center reveals sky gradient)
+5. Furniture objects with `layer: 'below'` (carpet, desk, bed, chair — sorted by y)
+6. Character sprite (32×32, or 32×64 for `sleep_in_bed`)
+7. Furniture objects with `layer: 'above'` (monitor state, lamp tops, depth overlaps)
+8. Ambient particles (dust, code, Zzz, leaves, steam, page-turn)
+9. Lighting overlay (semi-transparent tinted rect, color lerped per phase)
 
 ---
 
@@ -185,6 +195,28 @@ function lerpColor(a: RGB, b: RGB, t: number): RGB {
 }
 ```
 
+### Furniture Rendering
+```typescript
+// Draw all furniture for a given layer
+function drawFurniture(ctx: CanvasRenderingContext2D, pieces: FurniturePiece[], layer: 'below' | 'above', assets: Map<string, HTMLImageElement>) {
+  const layerPieces = pieces.filter(p => p.layer === layer).sort((a, b) => a.y - b.y);
+  for (const piece of layerPieces) {
+    const imageKey = piece.currentState ? piece.states![piece.currentState] : piece.imageKey;
+    const img = assets.get(imageKey)!;
+    ctx.drawImage(img, piece.x, piece.y);
+  }
+}
+```
+
+### Monitor State Swap
+```typescript
+// Switch monitor between off/on states — no tile math, just image key swap
+function setMonitorState(furniture: FurniturePiece[], state: 'off' | 'on1' | 'on2') {
+  const monitor = furniture.find(p => p.id === 'monitor')!;
+  monitor.currentState = state;
+}
+```
+
 ### Walk Pathfinding
 Simple 2-segment: horizontal first, then vertical. No diagonal, no obstacle avoidance.
 
@@ -217,7 +249,7 @@ Simple 2-segment: horizontal first, then vertical. No diagonal, no obstacle avoi
 
 Build and test each module in isolation before wiring together:
 
-1. Canvas rendering + tilemap (static room with all layers)
+1. Canvas rendering — tile layers (floor/walls) + furniture objects (static room)
 2. Character sprite loading + idle animation
 3. Timer engine (Web Worker) + UI controls
 4. Phase state machine + character animation switching
@@ -247,7 +279,8 @@ Build and test each module in isolation before wiring together:
 - Don't use `localStorage` — no persistence by design.
 - Don't add npm dependencies for rendering, animation, or audio — vanilla only.
 - Don't use `setInterval` or `setTimeout` for the timer — Web Worker only.
-- Don't hardcode sprite positions — always reference `ANIMATIONS` and tilemap data.
+- Don't hardcode sprite positions — always reference `ANIMATIONS`, tilemap data, and `roomLayout.ts`.
+- Don't put furniture in the tilemap — furniture is individual PNGs in `roomLayout.ts`, tilemap is floor/walls only.
 - Don't put game logic in render functions.
 - Don't render at 60fps — frame-skip to 10–15 FPS for authentic pixel art feel.
 - Don't use `setTimeout` chains for transitions — use a state machine.
@@ -272,4 +305,14 @@ npm install
 
 ## Asset Workflow
 
-`assets_raw/` contains source art (not served by Vite). At setup: scan it, copy needed PNGs into `public/assets/`, then reference from code. Once placed, `assets_raw/` is no longer needed.
+`assets_raw/` contains source art (not served by Vite). At setup:
+
+1. Copy Room Builder tile sheets from `assets_raw/tileset/Room_Builder_subfiles/` → `public/assets/` (only `Floors` and `Walls` sheets needed)
+2. Copy individual furniture PNGs from `assets_raw/interiors_singles/` → `public/assets/furniture/`
+3. Copy character sheet from `assets_raw/character/` → `public/assets/`
+
+Once placed, `assets_raw/` is no longer needed.
+
+### Asset Manifest
+
+`AssetLoader` uses a typed manifest — every image has a `key` and `path`. Furniture images are keyed by filename stem (e.g., `'desk_pc'` → `'assets/furniture/desk_pc.png'`). Tile sheets and character sheet are keyed by name (e.g., `'floors_sheet'`, `'walls_sheet'`, `'character_sheet'`).

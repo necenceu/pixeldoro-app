@@ -56,33 +56,71 @@ No title screen. No logo. The app loads straight into the room.
 **Source:** "Modern Interiors - RPG Tileset [16×16]" from itch.io by LimeZu.
 **License:** Check pack license — typically free for personal use, credit required.
 
-**Assets we use from the pack:**
-- **Room tiles:** Floor, walls, wall decorations — assembled into a 32×32 tilemap.
-- **Furniture:** Desk, chair, computer monitor, bookshelf, bed/couch, window, lamp, rug, plant, mug, clock, wall poster.
-- **Character sprites:** Idle, walk cycle (4 directions), sit pose.
+**Assets are split into two categories:**
+
+**1. Room structure (tile sheets — referenced by row,col):**
+- `Room_Builder_Floors_16x16.png` — floor tile variants (wooden planks, stone, etc.)
+- `Room_Builder_Walls_16x16.png` — wall tile variants (wooden, white, colored)
+
+**2. Furniture (individual PNGs — drawn at pixel positions):**
+- `desk_pc.png` — desk with monitor (static base)
+- `pc_off.png`, `pc_on_1.png`, `pc_on_2.png` — monitor states (off, 2-frame flicker)
+- `chair_sitting.png` — chair (side view, for desk)
+- `bed.png`, `bed_blanket.png` — bed base + blanket overlay
+- `bedside_table.png` — small table next to bed
+- `window.png` — window frame (transparent center for sky gradient)
+- `bookshelf_tall.png`, `bookshelf_short.png` — bookshelves
+- `standing_lamp.png`, `table_lamp.png` — lamps
+- `carpet.png` — floor rug
+- `tall_plant.png`, `short_plant.png` — potted plants
+- `painting.png` — wall art
+- `table.png` — side table
+
+**3. Character (32×32 sprite sheet):**
+- `Premade_Character_32x32_01.png` — idle, walk, sit, emote, sleep animations
 
 **Asset loading:**
-- All sprite sheets placed in `public/assets/` as PNG files.
-- Loaded via `Image()` constructor at app startup.
-- A loading screen (or simple progress bar) displays until all images are ready.
+- All assets placed in `public/assets/` (tile sheets at root, furniture in `furniture/` subfolder).
+- Loaded via `Image()` constructor at app startup with an asset manifest.
+- A loading screen (progress bar) displays until all images are ready.
 
-### 3.3 Tilemap System
-- Room layout defined as a **2D array of tile indices** in TypeScript (`src/canvas/tilemap.ts`).
-- Multiple layers: floor → walls → furniture → decorations (drawn back-to-front).
-- Each layer is a `number[][]` (32×32) referencing tile positions in the sprite sheet.
-- Tile index maps to a `(row, col)` position in the tileset PNG.
+### 3.3 Hybrid Rendering: Tiles + Furniture Objects
+
+The room uses **two rendering systems** layered together:
+
+**A. Tile layers (floor & walls only):**
+- Room structure defined as `number[][]` arrays in `src/canvas/data/tilemap.ts`.
+- Only 2 layers: floor (32×32 grid) and walls (32×32 grid).
+- Each cell references a `(row, col)` tile in the Room Builder sheet PNGs.
+- Tiles fill the static room shell — no furniture in tile layers.
 
 ```typescript
-// Example: 3 layers, each 32x32
-const FLOOR_LAYER: number[][] = [ /* 32 rows of 32 tile indices */ ];
-const WALL_LAYER: number[][] = [ ... ];
-const FURNITURE_LAYER: number[][] = [ ... ];
+// Floor and wall layers only — each cell is { sheetRow, sheetCol } or 0 for empty
+const FLOOR_LAYER: TileIndex[][] = [ /* 32 rows of 32 entries */ ];
+const WALL_LAYER: TileIndex[][] = [ /* 32 rows of 32 entries */ ];
+```
+
+**B. Furniture objects (individual PNGs placed at pixel positions):**
+- Furniture defined as an array of `FurniturePiece` objects in `src/canvas/data/roomLayout.ts`.
+- Each piece has: `id`, `imageKey`, `x`, `y`, `layer` ('below' | 'above' character).
+- Pieces are drawn as whole images at their pixel positions, NOT as tiles.
+- Dynamic furniture (monitor) has multiple image states swapped at runtime.
+
+```typescript
+const ROOM_FURNITURE: FurniturePiece[] = [
+  { id: 'carpet', imageKey: 'carpet', x: 160, y: 256, layer: 'below' },
+  { id: 'desk', imageKey: 'desk_pc', x: 64, y: 192, layer: 'below' },
+  { id: 'monitor', imageKey: 'pc_off', x: 80, y: 176, layer: 'above',
+    states: { off: 'pc_off', on1: 'pc_on_1', on2: 'pc_on_2' } },
+  { id: 'bed', imageKey: 'bed', x: 352, y: 288, layer: 'below' },
+  // ...
+];
 ```
 
 ### 3.4 Room Design
 The room is a cozy study/bedroom seen from a ¾ top-down perspective (RPG Maker style).
 
-**Room furniture & objects (composed from tileset pieces):**
+**Room furniture & objects (placed as individual PNGs):**
 - Desk with computer monitor (character sits here during work)
 - Chair
 - Bookshelf
@@ -294,8 +332,8 @@ Weather is decorative only — no gameplay impact. Keeps the room feeling alive.
 ### 5.3 Room Object Animations — Complementary Layer
 Room objects enhance the character animations and sell the atmosphere:
 
-- **Computer monitor:** 2-frame screen flicker (bright ↔ dim) during work when character is in `sit_typing`. Off/dark during breaks.
-- **Lamp:** Warm glow during work, slight flicker during night/long break. Drawn as a tinted semi-transparent overlay on surrounding tiles.
+- **Computer monitor:** Swap between `pc_on_1.png` ↔ `pc_on_2.png` (2-frame flicker) during work when character is in `sit_typing`. Swap to `pc_off.png` during breaks. These are separate images overlaid on the desk furniture piece.
+- **Lamp:** Warm glow during work, slight flicker during night/long break. Drawn as a tinted semi-transparent overlay on surrounding pixels near the lamp furniture piece.
 - **Clock on wall:** Optional — minute hand moves proportionally to session progress (visual progress indicator).
 - **Steam from mug:** 2-frame rising pixel particles — active during work and short break, absent during sleep.
 - **Floating code particles:** Tiny "0", "1", "{", "}" characters drift up from monitor during `sit_typing` work sessions — 1px each, slow rise, fade out after ~30px.
@@ -474,9 +512,28 @@ pomodoro-pixel-room/
 ├── vite.config.ts
 ├── public/
 │   └── assets/
-│       ├── tileset.png                          # LimeZu room tiles (floors, walls, furniture)
-│       ├── Premade_Character_32x32_01.png       # Character sprite sheet (32×32 frames, 56×41 grid)
-│       └── furniture-extras.png                 # Additional furniture sprites if needed
+│       ├── Room_Builder_Floors_16x16.png    # Floor tile variants (Room Builder sheet)
+│       ├── Room_Builder_Walls_16x16.png     # Wall tile variants (Room Builder sheet)
+│       ├── Premade_Character_32x32_01.png   # Character sprite sheet (32×32 frames)
+│       └── furniture/                        # Individual furniture PNGs
+│           ├── desk_pc.png
+│           ├── pc_off.png
+│           ├── pc_on_1.png
+│           ├── pc_on_2.png
+│           ├── chair_sitting.png
+│           ├── bed.png
+│           ├── bed_blanket.png
+│           ├── bedside_table.png
+│           ├── window.png
+│           ├── bookshelf_tall.png
+│           ├── bookshelf_short.png
+│           ├── standing_lamp.png
+│           ├── table_lamp.png
+│           ├── carpet.png
+│           ├── tall_plant.png
+│           ├── short_plant.png
+│           ├── painting.png
+│           └── table.png
 ├── src/
 │   ├── main.ts                      # Entry point — wires everything together
 │   ├── types.ts                     # Shared types, enums, interfaces
@@ -487,13 +544,14 @@ pomodoro-pixel-room/
 │   │   └── timer.worker.ts          # Web Worker — countdown logic
 │   │
 │   ├── canvas/
-│   │   ├── AssetLoader.ts           # Loads all PNG sprite sheets, reports progress
-│   │   ├── PixelRoom.ts             # Tilemap renderer — draws room layers
+│   │   ├── AssetLoader.ts           # Loads all PNGs (sheets + individual), reports progress
+│   │   ├── PixelRoom.ts             # Room renderer — tile layers + furniture objects
 │   │   ├── SpriteEngine.ts          # Character animation — reads from sprite sheet
 │   │   ├── AmbientSystem.ts         # Particles, weather, lighting overlays
 │   │   └── data/
-│   │       ├── tilemap.ts           # Room layout — 3 layers of 32×32 tile indices
-│   │       ├── spriteFrames.ts      # Frame rects in sprite sheet per animation
+│   │       ├── tilemap.ts           # Floor + wall layers only (32×32 tile indices)
+│   │       ├── roomLayout.ts        # Furniture placements (id, image, x, y, layer)
+│   │       ├── spriteFrames.ts      # ANIMATIONS record — row/col/fps per animation
 │   │       └── particles.ts         # Particle configs (dust, leaves, Zzz, code)
 │   │
 │   ├── audio/
@@ -509,19 +567,20 @@ pomodoro-pixel-room/
 │       └── math.ts                  # Random, clamp, easing functions
 
 assets_raw/                              # TEMPORARY — raw source art, not served
-│   ├── Japanese_room/               # Room tileset PNGs (floors, walls, furniture)
-│   └── character/                   # Character sprite sheet PNGs
+│   ├── tileset/Room_Builder_subfiles/   # Room Builder tile sheets (floors, walls)
+│   ├── interiors_singles/               # Individual furniture PNGs
+│   └── character/                       # Character sprite sheet
 ```
 
-> **Note:** `assets_raw/` is a temporary working directory. During setup, needed PNGs are selected and copied into `public/assets/`. Once placed, `assets_raw/` can be deleted or gitignored.
+> **Note:** `assets_raw/` is a temporary working directory. During setup, tile sheets are copied to `public/assets/`, furniture PNGs to `public/assets/furniture/`, character sheet to `public/assets/`. Once placed, `assets_raw/` can be deleted or gitignored.
 
 ### 11.3 Module Breakdown
 | Module | File | Responsibility |
 |---|---|---|
 | `PomodoroEngine` | `engine/PomodoroEngine.ts` | Session state machine — tracks phase, cycle position, transitions |
 | `TimerWorker` | `engine/timer.worker.ts` | Web Worker — countdown logic, posts tick/complete events |
-| `AssetLoader` | `canvas/AssetLoader.ts` | Loads PNG sprite sheets, fires callback when all ready |
-| `PixelRoom` | `canvas/PixelRoom.ts` | Tilemap renderer — draws room layers from tile index arrays |
+| `AssetLoader` | `canvas/AssetLoader.ts` | Loads all PNGs (tile sheets + individual furniture images), fires callback when all ready |
+| `PixelRoom` | `canvas/PixelRoom.ts` | Room renderer — draws tile layers (floor/walls) + furniture objects at pixel positions |
 | `SpriteEngine` | `canvas/SpriteEngine.ts` | Character animation — walks, idles, sits using sprite sheet frames |
 | `AmbientSystem` | `canvas/AmbientSystem.ts` | Particles (Zzz, code, dust, leaves), weather, lighting overlay |
 | `AudioEngine` | `audio/AudioEngine.ts` | Web Audio API — SFX synthesis and playback |
@@ -574,10 +633,31 @@ interface AnimationDef {
   twoRowComposite?: boolean;   // 32×64 sprites spanning 2 rows
 }
 
-// Tilemap tile reference
-interface TileRef {
-  sheetX: number;  // column in tileset PNG
-  sheetY: number;  // row in tileset PNG
+// Tile index for floor/wall layers — references position in Room Builder sheet
+type TileIndex = number;       // encoded as (row * SHEET_COLS + col), 0 = empty
+
+// Furniture placed as individual PNG at pixel position
+interface FurniturePiece {
+  id: string;                    // unique identifier (e.g., 'desk', 'bed', 'monitor')
+  imageKey: string;              // key in AssetLoader registry
+  x: number;                    // pixel x on canvas
+  y: number;                    // pixel y on canvas
+  layer: 'below' | 'above';    // draw below or above character
+  states?: Record<string, string>;  // dynamic image swaps (e.g., monitor on/off)
+  currentState?: string;         // active state key
+}
+
+// Character position anchors — derived from furniture positions
+interface CharacterPosition {
+  x: number;
+  y: number;
+  animation: CharacterAnimation;
+}
+
+// Asset manifest entry
+interface AssetEntry {
+  key: string;                   // lookup key
+  path: string;                  // path relative to public/
 }
 ```
 
@@ -620,15 +700,17 @@ TimerWorker posts 'complete'
 - Single `requestAnimationFrame` loop.
 - Targets 10–15 FPS for the pixel art canvas (authentic retro feel; saves CPU).
 - Each frame render order:
-  1. Draw floor tilemap layer
-  2. Draw wall tilemap layer
-  3. Draw furniture tilemap layer (below character)
-  4. Draw character sprite at current pixel position (32×32, or 32×64 for `sleep_in_bed`)
-  5. Draw furniture layer (above character, e.g. table tops — for depth sorting)
-  6. Draw ambient particles (dust, code, Zzz, leaves, page-turn)
-  7. Draw lighting overlay (semi-transparent tinted rectangle, color interpolated per phase)
-  8. Draw window sky gradient (clipped to window tile region)
+  1. Draw floor tile layer (Room Builder Floors sheet → fill floor region)
+  2. Draw wall tile layer (Room Builder Walls sheet → fill wall region)
+  3. Draw window sky gradient (at window furniture position, BEHIND window frame)
+  4. Draw window frame (`window.png` — transparent center reveals sky)
+  5. Draw furniture objects with `layer: 'below'` (carpet, desk, bed, chair — sorted by y)
+  6. Draw character sprite at current pixel position (32×32, or 32×64 for `sleep_in_bed`)
+  7. Draw furniture objects with `layer: 'above'` (monitor, lamp tops, items that overlap character)
+  8. Draw ambient particles (dust, code, Zzz, leaves, page-turn)
+  9. Draw lighting overlay (semi-transparent tinted rectangle, color interpolated per phase)
 - **Note:** `sleep_in_bed` uses `twoRowComposite` — draw row N at `(x, y)` and row N+1 at `(x, y+32)`.
+- **Note:** Monitor swaps between `pc_off.png`, `pc_on_1.png`, `pc_on_2.png` by changing the furniture piece's `currentState`. No tile index math needed — just image key swap.
 
 ### 11.7 Dev Commands
 ```bash
